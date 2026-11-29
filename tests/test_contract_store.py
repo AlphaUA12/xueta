@@ -19,7 +19,7 @@ def sample() -> ContinuationContract:
         session_id="session-1",
         status=ContractStatus.HANDOFF,
         handoff_reason="context limit",
-        task="Implement storage",
+        task="Реалізувати сховище",
         current_plan=["model", "store"],
         completed_steps=["model"],
         pending_steps=["store"],
@@ -45,7 +45,7 @@ def test_json_is_utf8_and_readable(tmp_path: Path) -> None:
     store = ContractStore(tmp_path / "contract.json")
     store.save(sample())
     raw = (tmp_path / "contract.json").read_bytes()
-    assert "Реалізувати".encode() not in raw  # fixture text is intentionally English
+    assert "Реалізувати сховище".encode() in raw
     assert json.loads(raw.decode("utf-8"))["status"] == "HANDOFF"
 
 
