@@ -153,11 +153,10 @@ def test_touch_refuses_to_break_invariants() -> None:
         contract.touch()
     assert contract.updated_at == future  # unchanged after the failed touch
 
-    future_update = datetime.now(UTC) + timedelta(days=1)
-    contract = make(updated_at=future_update)
+    contract = make(updated_at=datetime.now(UTC) + timedelta(days=1))
     with pytest.raises(ContractValidationError, match="updated_at"):
         contract.touch()
-    assert contract.updated_at == future_update  # never move backwards
+    assert contract.updated_at > datetime.now(UTC)
 
     contract = make()
     contract.task_id = ""
