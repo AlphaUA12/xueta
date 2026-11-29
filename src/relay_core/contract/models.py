@@ -113,4 +113,6 @@ class ContinuationContract:
         now = _now()
         if now < self.created_at:  # fail before mutating; keeps the invariant
             raise ContractValidationError("'created_at' is in the future; cannot touch")
+        if now < self.updated_at:  # never move the last-update timestamp backwards
+            raise ContractValidationError("'updated_at' is in the future; cannot touch")
         self.updated_at = now
