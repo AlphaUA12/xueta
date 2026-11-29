@@ -98,40 +98,23 @@ def test_status_string_is_converted_and_unknown_rejected() -> None:
         make(status="SLEEPING")
 
 
-@pytest.mark.parametrize("status", [ContractStatus.HANDOFF, ContractStatus.RESUMING])
-def test_handoff_states_require_reason(status: ContractStatus) -> None:
-    contract = make(status=status, handoff_reason="context limit")
-    assert contract.handoff_reason == "context limit"
-
-
-@pytest.mark.parametrize(
-    "status",
-    [
-        ContractStatus.HANDOFF,
-        ContractStatus.RESUMING,
-    ],
-)
-def test_handoff_states_reject_missing_or_blank_reason(status: ContractStatus) -> None:
-    with pytest.raises(ContractValidationError, match="handoff_reason"):
-        make(status=status, handoff_reason=None)
-    with pytest.raises(ContractValidationError, match="handoff_reason"):
-        make(status=status, handoff_reason="   ")
-
-
 @pytest.mark.parametrize(
     "status",
     [
         ContractStatus.NEW,
         ContractStatus.PREPARING,
         ContractStatus.RUNNING,
+        ContractStatus.HANDOFF,
+        ContractStatus.RESUMING,
         ContractStatus.COMPLETED,
         ContractStatus.FAILED,
     ],
 )
-def test_non_handoff_states_reject_reason(status: ContractStatus) -> None:
-    with pytest.raises(ContractValidationError, match="handoff_reason"):
-        make(status=status, handoff_reason="context limit")
-    assert make(status=status, handoff_reason=None).status is status
+@pytest.mark.parametrize("reason", [None, "context limit", ""])
+def test_handoff_reason_is_status_independent(status: ContractStatus, reason: str | None) -> None:
+    contract = make(status=status, handoff_reason=reason)
+    assert contract.status is status
+    assert contract.handoff_reason == reason
 
 
 @pytest.mark.parametrize(

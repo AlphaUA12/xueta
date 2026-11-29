@@ -51,9 +51,9 @@ def _check_version(version: object) -> None:
 class ContinuationContract:
     """State of a coding task, sufficient to hand it over to another agent.
 
-    A handoff reason is valid for HANDOFF and RESUMING states. The specification
-    does not define separate reason fields or terminal stop-reason states, so
-    terminal states (NEW, COMPLETED, FAILED) and RUNNING must not carry it.
+    The specification leaves the relationship between status and handoff_reason
+    ambiguous. This model therefore validates the reason's type but imposes no
+    status-dependent requirement or prohibition.
     """
 
     schema_version: int = SCHEMA_VERSION
@@ -99,17 +99,6 @@ class ContinuationContract:
             raise ContractValidationError("'status' must be a ContractStatus")
         if self.handoff_reason is not None and not isinstance(self.handoff_reason, str):
             raise ContractValidationError("'handoff_reason' must be a string or None")
-        if self.handoff_reason is not None and not self.handoff_reason.strip():
-            raise ContractValidationError("'handoff_reason' must be a non-empty string")
-        if self.status in (ContractStatus.HANDOFF, ContractStatus.RESUMING):
-            if self.handoff_reason is None:
-                raise ContractValidationError(
-                    "'handoff_reason' is required for HANDOFF and RESUMING statuses"
-                )
-        elif self.handoff_reason is not None:
-            raise ContractValidationError(
-                "'handoff_reason' is only valid for HANDOFF and RESUMING statuses"
-            )
         if not isinstance(self.last_agent_notes, str):
             raise ContractValidationError("'last_agent_notes' must be a string")
         for name in _LIST_FIELDS:
