@@ -115,8 +115,6 @@ class ContractStore:
                     os.unlink(temporary_path)
                 except FileNotFoundError:
                     pass
-                except OSError:
-                    pass
 
     def load(self) -> ContinuationContract:
         """Load and validate the contract from disk."""
