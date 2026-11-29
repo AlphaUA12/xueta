@@ -1,4 +1,4 @@
-"""Continuation Contract: task state that lets another agent resume work."""
+"""Continuation Contract models and local JSON persistence."""
 
 from relay_core.contract.models import (
     SCHEMA_VERSION,
@@ -7,6 +7,7 @@ from relay_core.contract.models import (
     ContractStatus,
     ContractValidationError,
 )
+from relay_core.contract.store import ContractStore, ContractStoreError
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -14,4 +15,6 @@ __all__ = [
     "ContinuationContract",
     "ContractStatus",
     "ContractValidationError",
+    "ContractStore",
+    "ContractStoreError",
 ]
