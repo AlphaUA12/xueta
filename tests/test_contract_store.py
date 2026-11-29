@@ -125,3 +125,36 @@ def test_invalid_contract_cannot_be_saved(tmp_path: Path) -> None:
     with pytest.raises(ContractStoreError, match="serialized"):
         ContractStore(tmp_path / "contract.json").save(contract)
     assert not (tmp_path / "contract.json").exists()
+
+def test_extra_fields_are_rejected(tmp_path: Path) -> None:
+    store = ContractStore(tmp_path / "contract.json")
+    store.save(sample())
+    data = json.loads(store.path.read_text(encoding="utf-8"))
+    data["unexpected"] = "value"
+    store.path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ContractStoreError, match="Invalid contract fields"):
+        store.load()
+
+
+def test_failed_replace_preserves_existing_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = ContractStore(tmp_path / "contract.json")
+    original = sample()
+    store.save(original)
+    original_bytes = store.path.read_bytes()
+
+    replacement = sample()
+    replacement.task_id = "task-2"
+
+    def fail_replace(source: str, destination: Path) -> None:
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr("relay_core.contract.store.os.replace", fail_replace)
+
+    with pytest.raises(ContractStoreError, match="Could not write contract file"):
+        store.save(replacement)
+
+    assert store.path.read_bytes() == original_bytes
+    assert store.load() == original
+
