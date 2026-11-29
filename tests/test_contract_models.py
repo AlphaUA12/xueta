@@ -67,9 +67,7 @@ def test_default_timestamps_are_identical_every_time() -> None:
 def test_supplied_timestamps_are_respected() -> None:
     contract = make()
     assert (contract.created_at, contract.updated_at) == (CREATED, UPDATED)
-    only_created = ContinuationContract(
-        task_id="t", session_id="s", task="x", created_at=CREATED
-    )
+    only_created = ContinuationContract(task_id="t", session_id="s", task="x", created_at=CREATED)
     assert only_created.updated_at == CREATED
     tz = timezone(timedelta(hours=2))
     offset = make(created_at=CREATED.astimezone(tz), updated_at=UPDATED.astimezone(tz))
