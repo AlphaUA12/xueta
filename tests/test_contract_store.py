@@ -180,16 +180,10 @@ def test_cleanup_failure_does_not_hide_write_failure(
     monkeypatch.setattr("relay_core.contract.store.os.replace", fail_replace)
     monkeypatch.setattr("relay_core.contract.store.os.unlink", fail_unlink)
 
-    with pytest.raises(
-        ContractStoreError, match="Could not write contract file"
-    ) as exc_info:
+    with pytest.raises(ContractStoreError, match="Could not write contract file") as exc_info:
         store.save(replacement)
 
     assert isinstance(exc_info.value.__cause__, OSError)
     assert str(exc_info.value.__cause__) == "simulated replace failure"
-    assert any(
-        "simulated cleanup failure" in note
-        for note in exc_info.value.__notes__
-    )
+    assert any("simulated cleanup failure" in note for note in exc_info.value.__notes__)
     assert store.path.read_bytes() == original_bytes
-
