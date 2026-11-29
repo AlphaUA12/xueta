@@ -158,4 +158,3 @@ def test_failed_replace_preserves_existing_file(
 
     assert store.path.read_bytes() == original_bytes
     assert store.load() == original
-
