@@ -38,7 +38,7 @@ def test_save_and_load_round_trip(tmp_path: Path) -> None:
     restored = store.load()
     assert restored == original
     assert path.read_text(encoding="utf-8").endswith("\n")
-    assert "Implement storage" in path.read_text(encoding="utf-8")
+    assert "Реалізувати сховище" in path.read_text(encoding="utf-8")
 
 
 def test_json_is_utf8_and_readable(tmp_path: Path) -> None:
