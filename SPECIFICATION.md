@@ -1,40 +1,40 @@
-# SPECIFICATION.md - Локальне Реле Агентів (Relay Core MVP)
+# SPECIFICATION.md - Relay Core
 
-Цей документ є основним технічним завданням Relay Core. Він описує мету, архітектуру, обмеження, правила розробки та критерії готовності.
+This document is the primary technical specification for Relay Core. It describes the project goals, architecture, constraints, development rules, and completion criteria.
 
-## 1. Мета та межі MVP
+## 1. MVP Goals and Scope
 
-**Мета:** створити локальну систему оркестрації, яка передає одну coding-задачу між кількома AI-агентами або сесіями, зберігає стан роботи та перевіряє зміни.
+**Goal:** Build a local orchestration system that passes a single coding task between multiple AI agents or sessions, preserves the task state, and verifies changes.
 
-**Мова реалізації:** Python 3.11 або новіша версія.
+**Implementation language:** Python 3.11 or later.
 
-**Перша цільова платформа:** Windows 11. Архітектуру не слід прив'язувати до Windows там, де це не потрібно.
+**Initial target platform:** Windows 11. The architecture should not be tied to Windows where platform-specific behavior is unnecessary.
 
-**Стратегія інтеграцій:**
-1. **Фаза 1:** один робочий адаптер для Claude Code через офіційний Claude Agent SDK for Python.
-2. **Фаза 2:** адаптери для інших агентів і провайдерів, наприклад Codex, Gemini, OpenCode та локальних моделей.
-3. **Подальший розвиток:** підтримка декількох проєктів, черг агентів, відновлення після перезапуску та додаткових способів зберігання.
+**Integration strategy:**
+1. **Phase 1:** One working adapter for Claude Code using the official Claude Agent SDK for Python.
+2. **Phase 2:** Adapters for other agents and providers, such as Codex, Gemini, OpenCode, and local models.
+3. **Future development:** Support for multiple projects, agent queues, recovery after restarts, and additional storage backends.
 
-Прямий виклик Anthropic Messages API не є частиною першої реалізації. Його можна додати окремим адаптером, якщо це буде виправдано. Не змішуйте API-адаптер і Claude Code-адаптер в одному модулі.
+Direct calls to the Anthropic Messages API are not part of the initial implementation. They may be added as a separate adapter if justified. Do not mix the API adapter and Claude Code adapter in the same module.
 
-**Користувач:** один користувач, локальне використання.
+**User:** Single user, local usage.
 
-**Принципи:** local-first, мінімум обов'язкових залежностей, ізоляція робочих змін, контроль секретів, незалежність ядра від провайдерів.
+**Principles:** Local-first, minimal mandatory dependencies, isolated working changes, secret protection, and provider-independent core logic.
 
-### Що не входить до першого MVP
+### Out of scope for the initial MVP
 
-- графічний інтерфейс;
-- хмарна синхронізація як обов'язкова умова роботи;
-- одночасне виконання великої кількості агентів;
-- підтримка всіх провайдерів із першого релізу;
-- автоматичне злиття змін в основну гілку без перевірки та дозволу користувача.
+- Graphical user interface.
+- Cloud synchronization as a mandatory requirement.
+- Running a large number of agents simultaneously.
+- Supporting all providers from the first release.
+- Automatically merging changes into the main branch without review and explicit user approval.
 
-## 2. Архітектура
+## 2. Architecture
 
-Relay має складатися з незалежного ядра та адаптерів провайдерів.
+Relay should consist of an independent core and provider adapters.
 
-```
-Початкова задача
+```text
+Initial Task
       |
       v
 Orchestrator
@@ -55,52 +55,52 @@ Continuation Contract
       +----> Verifier
       |
       v
-Наступний агент / Очікування / Завершення
+Next Agent / Waiting / Completion
 ```
 
-### Основні компоненти
+### Core components
 
 1. **Orchestrator**
-   - Керує життєвим циклом задачі.
-   - Не містить специфічної логіки конкретного AI-провайдера.
-   - Приймає стандартизований результат від адаптера та вирішує, чи продовжувати роботу, передавати задачу іншому агенту або зупинитися.
+   - Manages the task lifecycle.
+   - Contains no provider-specific logic.
+   - Receives a standardized result from the adapter and decides whether to continue, hand the task to another agent, or stop.
 
 2. **Provider Adapter**
-   - Єдина точка інтеграції з конкретним агентом.
-   - Перетворює специфічні команди, повідомлення та помилки провайдера у внутрішні типи Relay.
-   - Не змінює Continuation Contract безпосередньо.
-   - Перший адаптер: Claude Agent SDK for Python.
+   - The single integration point for a specific agent.
+   - Converts provider-specific commands, messages, and errors into Relay's internal types.
+   - Does not modify the Continuation Contract directly.
+   - First adapter: Claude Agent SDK for Python.
 
 3. **Worktree Manager**
-   - Створює окремий Git worktree для задачі або сесії.
-   - Не дозволяє агенту працювати безпосередньо в основній гілці.
-   - Перевіряє стан репозиторію перед створенням або видаленням worktree.
-   - Не видаляє worktree з незбереженими змінами без окремого дозволу.
+   - Creates a separate Git worktree for a task or session.
+   - Prevents the agent from working directly in the main branch.
+   - Checks repository state before creating or removing a worktree.
+   - Does not remove a worktree containing uncommitted changes without explicit permission.
 
 4. **Continuation Contract**
-   - Стандартизований JSON-документ із повним мінімально необхідним станом задачі.
-   - Не залежить від назви провайдера, моделі або мови реалізації.
-   - Є джерелом правди для відновлення роботи після handoff або перезапуску Relay.
+   - A standardized JSON document containing the minimum complete state required to resume a task.
+   - Independent of provider name, model, or implementation language.
+   - Serves as the source of truth for resuming work after a handoff or Relay restart.
 
 5. **Redactor**
-   - Маскує відомі формати API-ключів, токенів, паролів та інших секретів перед передачею контексту або записом логів.
-   - Не повинен заявляти, що здатний виявити абсолютно всі секрети.
-   - Якщо безпеку фрагмента неможливо підтвердити, його не можна автоматично передавати наступному агенту.
+   - Masks known formats of API keys, tokens, passwords, and other secrets before context is passed on or logs are written.
+   - Must not claim to detect absolutely all secrets.
+   - If the safety of a content fragment cannot be confirmed, it must not be automatically forwarded to the next agent.
 
 6. **Verifier**
-   - Запускає визначені користувачем команди тестування або перевірки.
-   - Повертає структурований результат, код завершення та очищений вивід.
-   - Не виконує довільні команди, отримані від AI-агента, без політики дозволів.
+   - Runs user-defined testing or verification commands.
+   - Returns a structured result, exit code, and sanitized output.
+   - Does not execute arbitrary commands received from an AI agent without an authorization policy.
 
 7. **CLI**
-   - Надає команди для ініціалізації, запуску задачі, перегляду стану та перевірки конфігурації.
-   - На першому етапі використовується стандартний Python CLI; складні CLI-бібліотеки додаються лише за потреби.
+   - Provides commands for initialization, task execution, status inspection, and configuration validation.
+   - Initially uses the standard Python CLI. Complex CLI libraries should only be added if necessary.
 
-## 3. Стани та передача керування
+## 3. States and Handoff
 
-Мінімальна модель станів:
+Minimum state model:
 
-```
+```text
 NEW -> PREPARING -> RUNNING
                      |
            +---------+----------+
@@ -115,56 +115,56 @@ NEW -> PREPARING -> RUNNING
         RUNNING
 ```
 
-Додатково система має відрізняти причини зупинки:
-- вичерпання квоти або ліміту провайдера;
-- тимчасова помилка чи недоступність;
-- досягнення ліміту контексту;
-- добровільна передача керування агентом;
-- очікування рішення користувача;
-- помилка перевірки.
+The system must also distinguish between stop reasons:
+- Provider quota or usage limit reached.
+- Temporary error or unavailability.
+- Context limit reached.
+- Voluntary handoff initiated by the agent.
+- Waiting for user input or decision.
+- Verification failure.
 
-**Важливо:** Relay не повинен визначати вичерпання квоти лише за загальним ненульовим кодом завершення або довільним текстом помилки. Адаптер має класифікувати помилки за фактичними сигналами провайдера. Невідомі помилки мають залишатися невідомими, а не перетворюватися на quota-exceeded.
+**Important:** Relay must not classify a quota exhaustion event solely based on a generic non-zero exit code or arbitrary error text. The adapter must classify errors based on actual provider signals. Unknown errors must remain unknown rather than being incorrectly classified as quota-exceeded.
 
-Тимчасові помилки та вичерпання квоти - різні стани. Для тимчасових помилок згодом можна додати обмежені повторні спроби з паузою.
+Temporary errors and quota exhaustion are separate states. Limited retries with delays may be added later for temporary errors.
 
 ## 4. Continuation Contract
 
-Контракт зберігається у форматі JSON. Початкова схема має включати:
+The contract is stored as a JSON document. The initial schema should include:
 
-- `schema_version` - версія формату;
-- `task_id` - унікальний ідентифікатор задачі;
-- `session_id` - ідентифікатор поточної сесії;
-- `status` - поточний стан задачі;
-- `handoff_reason` - причина передачі, якщо вона є;
-- `task` - початковий опис задачі;
-- `current_plan` - актуальний план;
-- `completed_steps` - завершені кроки;
-- `pending_steps` - незавершені кроки;
-- `modified_files` - перелік змінених файлів;
-- `last_agent_notes` - підсумок та важливі зауваження попереднього агента;
-- `created_at` і `updated_at` - часові мітки.
+- `schema_version` - format version;
+- `task_id` - unique task identifier;
+- `session_id` - current session identifier;
+- `status` - current task status;
+- `handoff_reason` - handoff reason, if applicable;
+- `task` - original task description;
+- `current_plan` - current plan;
+- `completed_steps` - completed steps;
+- `pending_steps` - unfinished steps;
+- `modified_files` - list of modified files;
+- `last_agent_notes` - summary and important notes from the previous agent;
+- `created_at` and `updated_at` - timestamps.
 
-Зміни схеми мають бути версіоновані. Наступний агент повинен отримувати контракт і тільки необхідний для продовження контекст, а не всю історію попередньої розмови.
+Schema changes must be versioned. The next agent should receive the contract and only the context necessary to continue, rather than the entire history of the previous conversation.
 
-## 5. Безпека та ізоляція
+## 5. Security and Isolation
 
-- Кожна задача працює в окремому Git worktree.
-- Основна гілка залишається недоторканною до перевірки та явного дозволу користувача.
-- Не зберігайте секрети в Git, Continuation Contract, логах або звітах.
-- Локальні файли конфігурації з секретами мають бути виключені через `.gitignore`.
-- Перед передачею контексту застосовуйте Redactor.
-- Команди зовнішніх процесів запускайте без shell-інтерполяції там, де це можливо: передавайте аргументи окремими елементами списку.
-- Задавайте тайм-аути для зовнішніх процесів.
-- Не видаляйте та не перезаписуйте користувацькі файли автоматично.
-- Руйнівні дії, злиття змін та операції з незбереженими змінами потребують дозволу користувача.
+- Each task operates in a separate Git worktree.
+- The main branch remains untouched until changes have been reviewed and explicitly approved.
+- Do not store secrets in Git, the Continuation Contract, logs, or reports.
+- Local configuration files containing secrets must be excluded through `.gitignore`.
+- Apply the Redactor before handing context over.
+- Run external processes without shell interpolation whenever possible: pass arguments as separate list elements.
+- Set timeouts for external processes.
+- Do not automatically delete or overwrite user files.
+- Destructive actions, merges, and operations involving uncommitted changes require user approval.
 
-Redaction є захисним шаром, а не гарантією абсолютного виявлення секретів. Безпечна поведінка за замовчуванням важливіша за автоматичне продовження будь-якою ціною.
+Redaction is a protective layer, not a guarantee of absolute secret detection. Safe default behavior is more important than automatically continuing at any cost.
 
-## 6. Структура проєкту
+## 6. Project Structure
 
-Цільова структура після базової реалізації:
+Target structure after the foundational implementation:
 
-```
+```text
 relay-core/
 ├── pyproject.toml
 ├── README.md
@@ -196,86 +196,83 @@ relay-core/
 │           ├── __init__.py
 │           └── manager.py
 └── tests/
-    ├── test_cli.py
-    ├── test_contract.py
-    ├── test_fsm.py
-    ├── test_redact.py
-    └── test_worktree.py
+    ├── test_contract_models.py
+    └── test_contract_store.py
 ```
 
-Не потрібно створювати всі ці файли одним комітом. Структура формується поступово разом із реалізацією та тестами.
+Do not create all of these files in a single commit. The structure should evolve incrementally alongside implementation and tests.
 
-## 7. Технологічні рішення
+## 7. Technology Choices
 
 - Python 3.11+.
-- На початку використовувати стандартну бібліотеку Python, де це достатньо.
-- Для моделювання даних спочатку розглянути `dataclasses` і типізацію стандартного Python; додавати Pydantic або інші залежності лише за обґрунтованої потреби.
-- Для першої інтеграції Claude використовувати офіційний Claude Agent SDK for Python після окремої перевірки його API, обробки помилок і поведінки на Windows.
-- Для тестів використовувати pytest.
-- Для форматування та статичного аналізу використовувати Ruff.
-- Файлові шляхи обробляти через `pathlib`.
-- Зовнішні процеси запускати через `subprocess` із контрольованими аргументами, тайм-аутами та обробкою помилок.
-- Не прив'язувати внутрішню логіку до конкретної бібліотеки CLI або AI SDK.
+- Initially use the Python standard library wherever sufficient.
+- For data modeling, initially consider `dataclasses` and standard Python typing. Add Pydantic or other dependencies only when justified.
+- For the first Claude integration, use the official Claude Agent SDK for Python after separately verifying its API, error handling, and behavior on Windows.
+- Use pytest for testing.
+- Use Ruff for formatting and static analysis.
+- Handle file paths using `pathlib`.
+- Run external processes through `subprocess` with controlled arguments, timeouts, and error handling.
+- Do not tie internal logic to a specific CLI library or AI SDK.
 
-## 8. Правила розробки
+## 8. Development Rules
 
-1. **Типізація:** додавати type hints до публічних функцій та основних структур даних.
-2. **Обробка помилок:** не приховувати винятки. Перехоплювати конкретні очікувані типи помилок і повертати зрозумілий результат.
-3. **Тести:** нова логіка повинна мати тести. Тести не повинні потребувати реального AI API, GitHub або платного провайдера, якщо це не інтеграційний тест.
-4. **Залежності:** не додавати нову runtime-залежність без пояснення, навіщо вона потрібна.
-5. **Масштаб змін:** якщо задача потребує змін понад 5 файлів або понад 300 рядків, зупиніться та отримайте підтвердження користувача.
-6. **Ізоляція:** працювати в окремій гілці та Git worktree, не змінювати основну гілку напряму.
-7. **Без Em-dash:** у текстах інтерфейсу та повідомленнях не використовувати Unicode em dash. Використовувати дефіс, кому або двокрапку.
-8. **Документація:** оновлювати README та технічні документи, якщо змінюється спосіб запуску, конфігурація або архітектура.
-9. **Чесний звіт:** не заявляти про виконані тести, перевірки або можливості, які фактично не перевірялися.
+1. **Typing:** Add type hints to public functions and core data structures.
+2. **Error handling:** Do not suppress exceptions. Catch specific expected exception types and return clear results.
+3. **Testing:** New logic must include tests. Tests must not require a real AI API, GitHub, or paid provider unless they are integration tests.
+4. **Dependencies:** Do not add a new runtime dependency without explaining why it is necessary.
+5. **Change scope:** If a task requires changes to more than 5 files or more than 300 lines, stop and obtain user approval.
+6. **Isolation:** Work in a separate branch and Git worktree. Do not modify the main branch directly.
+7. **No Em-dashes:** Do not use Unicode em-dashes in UI text or messages. Use hyphens, commas, or colons instead.
+8. **Documentation:** Update README and technical documentation when startup procedures, configuration, or architecture change.
+9. **Honest reporting:** Do not claim that tests, checks, or capabilities were completed or verified if they were not actually verified.
 
-## 9. План реалізації
+## 9. Implementation Plan
 
-### Етап 0. Python-каркас
-- [ ] Створити `pyproject.toml` та налаштувати Python-пакет.
-- [ ] Створити `src/relay_core` і точку входу CLI.
-- [ ] Додати базову команду `relay --help` та команду `relay status`.
-- [ ] Налаштувати pytest і Ruff.
-- [ ] Перевірити запуск на Windows 11.
+### Stage 0. Python Foundation
+- [x] Create `pyproject.toml` and configure the Python package.
+- [x] Create `src/relay_core` and the CLI entry point.
+- [x] Add the basic `relay --help` command and `relay status` command.
+- [x] Configure pytest and Ruff.
+- [x] Verify execution on Windows 11.
 
-### Етап 1. Контракт і локальний стан
-- [ ] Реалізувати моделі Continuation Contract.
-- [ ] Реалізувати читання, запис і валідацію JSON.
-- [ ] Додати версію схеми та перевірки некоректних файлів.
-- [ ] Написати unit-тести.
+### Stage 1. Contract and Local State
+- [x] Implement Continuation Contract models.
+- [x] Implement JSON reading, writing, and validation.
+- [x] Add schema versioning and validation for malformed files.
+- [x] Write unit tests.
 
-### Етап 2. Redactor і Git worktree
-- [ ] Реалізувати Redactor з тестами на відомі формати секретів.
-- [ ] Реалізувати безпечне створення, перевірку та завершення worktree.
-- [ ] Додати перевірки незбережених змін та захист основної гілки.
+### Stage 2. Redactor and Git Worktree
+- [ ] Implement the Redactor with tests for known secret formats.
+- [ ] Implement safe worktree creation, validation, and cleanup.
+- [ ] Add checks for uncommitted changes and protection of the main branch.
 
-### Етап 3. Перший AI-адаптер
-- [ ] Перевірити Claude Agent SDK for Python на окремому мінімальному прототипі.
-- [ ] Визначити нормалізовані типи результатів та помилок.
-- [ ] Реалізувати запуск агента у визначеному worktree.
-- [ ] Перевірити отримання результату, продовження сесії та класифікацію лімітів.
+### Stage 3. First AI Adapter
+- [ ] Verify the Claude Agent SDK for Python using a separate minimal prototype.
+- [ ] Define normalized result and error types.
+- [ ] Implement agent execution within the designated worktree.
+- [ ] Verify result retrieval, session continuation, and limit classification.
 
-### Етап 4. Orchestrator і handoff
-- [ ] Реалізувати машину станів.
-- [ ] Реалізувати передачу Continuation Contract наступному агенту.
-- [ ] Додати контрольований цикл продовження та зупинки.
-- [ ] Реалізувати CLI-команду `relay run "task"`.
+### Stage 4. Orchestrator and Handoff
+- [ ] Implement the state machine.
+- [ ] Implement Continuation Contract handoff to the next agent.
+- [ ] Add a controlled continuation and stopping loop.
+- [ ] Implement the `relay run "task"` CLI command.
 
-### Етап 5. Верифікація та надійність
-- [ ] Реалізувати запуск перевірок.
-- [ ] Додати відновлення після перезапуску.
-- [ ] Додати журнал подій без секретів.
-- [ ] Перевірити сценарії помилки, вичерпання квоти та відсутності доступного агента.
+### Stage 5. Verification and Reliability
+- [ ] Implement verification command execution.
+- [ ] Add recovery after restarts.
+- [ ] Add an event log that excludes secrets.
+- [ ] Verify error scenarios, quota exhaustion, and the absence of an available agent.
 
 ## 10. Definition of Done
 
-Задача або модуль вважається завершеним, якщо:
+A task or module is considered complete when:
 
-1. Код відповідає правилам типізації та стилю.
-2. Доречні unit-тести написані та пройшли.
-3. Перевірки Ruff пройшли або відомі попередження пояснені.
-4. Зміни ізольовані в робочій гілці/worktree.
-5. Основна гілка не змінена без дозволу користувача.
-6. Секрети не потрапили до коду, логів або контрактів.
-7. Стан задачі можна відновити з Continuation Contract.
-8. Підсумок містить фактичні зміни, результати тестів, відомі обмеження та наступний крок.
+1. The code complies with typing and style rules.
+2. Relevant unit tests have been written and passed.
+3. Ruff checks have passed, or known warnings have been explained.
+4. Changes are isolated in a working branch/worktree.
+5. The main branch has not been modified without user approval.
+6. No secrets have been included in code, logs, or contracts.
+7. The task state can be recovered from the Continuation Contract.
+8. The final report includes actual changes, test results, known limitations, and the next step.

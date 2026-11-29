@@ -1,55 +1,55 @@
-# AGENTS.md
+# **AGENTS.md**
 
-Цей файл містить обов'язкові правила роботи AI-агентів у репозиторії Relay Core.
+This file contains the mandatory working rules for AI agents operating in the Relay Core repository.
 
-## Перед початком роботи
+## **Before Starting Work**
 
-1. Прочитайте цей файл і повністю ознайомтеся з `SPECIFICATION.md`.
-2. Перевірте фактичний стан репозиторію: поточну гілку, `git status`, структуру файлів, наявні тести та незавершені зміни.
-3. Не вважайте пункти roadmap реалізованими, доки це не підтверджено кодом.
-4. Сформулюйте одну конкретну мету поточного завдання та короткий план її виконання.
-5. Якщо вимога неоднозначна або суперечить специфікації, не вигадуйте поведінку. Зафіксуйте суперечність і попросіть рішення користувача.
+1. Read this file and review `SPECIFICATION.md` in its entirety.
+2. Verify the actual state of the repository: current branch, `git status`, file structure, existing tests, and unfinished changes.
+3. Do not assume roadmap items have been implemented unless confirmed by the code.
+4. Define one specific objective for the current task and outline a brief implementation plan.
+5. If a requirement is ambiguous or conflicts with the specification, do not invent behavior. Document the conflict and ask the user for a decision.
 
-## Правила внесення змін
+## **Change Rules**
 
-- Дотримуйтеся архітектури, обмежень і критеріїв готовності з `SPECIFICATION.md`.
-- Основна мова проєкту - Python 3.11+.
-- Працюйте в окремій гілці та Git worktree. Не вносьте робочі зміни безпосередньо в основну гілку.
-- Не змінюйте й не видаляйте наявні користувацькі зміни, яких не створювали в межах поточного завдання.
-- Одна задача має мати обмежений обсяг. Якщо очікується зміна понад 5 файлів або понад 300 рядків, зупиніться та отримайте підтвердження користувача до внесення цих змін.
-- Не додавайте runtime-залежності, зовнішні сервіси або нові архітектурні механізми без обґрунтування. Для MVP надавайте перевагу стандартній бібліотеці Python.
-- Використовуйте type hints для публічних функцій та основних структур даних.
-- Не прив'язуйте ядро Relay до конкретного AI SDK, CLI або провайдера. Інтеграції реалізуйте через окремі адаптери.
-- Не змінюйте публічні інтерфейси, формат Continuation Contract або структуру збережених даних без перевірки сумісності та явного пояснення наслідків.
-- Не виконуйте незворотні чи потенційно руйнівні команди без попереднього погодження користувача.
+- Follow the architecture, constraints, and completion criteria defined in `SPECIFICATION.md`.
+- The primary project language is Python 3.11+.
+- Work in a separate branch and Git worktree. Do not make working changes directly in the main branch.
+- Do not modify or delete existing user changes that were not created as part of the current task.
+- Keep each task limited in scope. If the expected changes exceed 5 files or 300 lines, stop and obtain user approval before making those changes.
+- Do not add runtime dependencies, external services, or new architectural mechanisms without justification. Prefer the Python standard library for the MVP.
+- Use type hints for public functions and core data structures.
+- Do not tie the Relay core to a specific AI SDK, CLI, or provider. Implement integrations through separate adapters.
+- Do not modify public interfaces, the Continuation Contract format, or the structure of persisted data without checking compatibility and explicitly explaining the consequences.
+- Do not execute irreversible or potentially destructive commands without prior user approval.
 
-## Безпека
+## **Security**
 
-- Не додавайте до репозиторію API-ключі, токени, паролі, приватні ключі, файли `.env` або інші секрети.
-- Не виводьте секрети в консоль, логи, звіти, тести чи Continuation Contract.
-- Перед передачею контексту іншому агенту або записом логів застосовуйте модуль `redact`. Якщо модуль ще не реалізовано, не передавайте неперевірені фрагменти, що можуть містити секрети.
-- Запускайте зовнішні процеси з контрольованими аргументами, тайм-аутами та обробкою помилок. Не використовуйте `shell=True` для команд, що містять користувацький або агентний ввід, без окремого обґрунтування та захисту.
-- Не послаблюйте ізоляцію worktree та захист основної гілки заради спрощення реалізації.
+- Do not add API keys, tokens, passwords, private keys, `.env` files, or other secrets to the repository.
+- Do not expose secrets in console output, logs, reports, tests, or the Continuation Contract.
+- Apply the `redact` module before passing context to another agent or writing logs. If the module has not yet been implemented, do not forward unverified content that may contain secrets.
+- Run external processes with controlled arguments, timeouts, and error handling. Do not use `shell=True` for commands containing user or agent input without separate justification and safeguards.
+- Do not weaken worktree isolation or main branch protection to simplify implementation.
 
-## Якість і перевірка
+## **Quality and Verification**
 
-- Обробляйте очікувані помилки явно. Не приховуйте винятки та не використовуйте порожні блоки `except`.
-- Додавайте або оновлюйте тести разом зі змінами функціональності.
-- Використовуйте pytest для тестів і Ruff для форматування та статичного аналізу, якщо ці інструменти налаштовані в проєкті.
-- Запускайте доречні тести, форматування та статичні перевірки. Не стверджуйте, що перевірка пройшла, якщо її фактично не запускали.
-- Не виправляйте непов'язані проблеми в межах поточної задачі.
-- У повідомленнях інтерфейсу та документації не використовуйте символ Unicode em dash. Використовуйте дефіс, кому або двокрапку.
+- Handle expected errors explicitly. Do not suppress exceptions or use empty `except` blocks.
+- Add or update tests alongside functional changes.
+- Use pytest for testing and Ruff for formatting and static analysis if these tools are configured in the project.
+- Run relevant tests, formatting, and static checks. Do not claim a check passed if it was not actually run.
+- Do not fix unrelated issues as part of the current task.
+- Do not use the Unicode em-dash character in UI messages or documentation. Use hyphens, commas, or colons instead.
 
-## Завершення задачі та передача роботи
+## **Task Completion and Handoff**
 
-Після завершення повідомте:
+Upon completing a task, report:
 
-1. Що саме зроблено.
-2. Які файли змінено.
-3. Які команди перевірки виконано та з яким результатом.
-4. Що залишилося незавершеним або які ризики виявлено.
-5. Який один наступний крок є логічним.
+1. What was done.
+2. Which files were changed.
+3. Which verification commands were run and their results.
+4. What remains unfinished or what risks were identified.
+5. The single most logical next step.
 
-Оновлюйте Continuation Contract відповідно до схеми зі специфікації: виконані кроки, незавершені кроки, змінені файли, примітки агента та стан задачі. Не підміняйте фактичний стан припущеннями.
+Update the Continuation Contract according to the schema defined in the specification: completed steps, pending steps, modified files, agent notes, and task status. Do not substitute assumptions for the actual state.
 
-Не зливайте зміни в основну гілку та не публікуйте їх від імені користувача без його прямої вказівки.
+Do not merge changes into the main branch or publish changes on behalf of the user without explicit instructions.
