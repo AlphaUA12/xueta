@@ -126,6 +126,7 @@ def test_invalid_contract_cannot_be_saved(tmp_path: Path) -> None:
         ContractStore(tmp_path / "contract.json").save(contract)
     assert not (tmp_path / "contract.json").exists()
 
+
 def test_extra_fields_are_rejected(tmp_path: Path) -> None:
     store = ContractStore(tmp_path / "contract.json")
     store.save(sample())
