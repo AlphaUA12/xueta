@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -111,10 +112,19 @@ class ContractStore:
             raise ContractStoreError("Could not write contract file") from exc
         finally:
             if temporary_path is not None:
+                active_error = sys.exception()
                 try:
                     os.unlink(temporary_path)
                 except FileNotFoundError:
                     pass
+                except OSError as cleanup_error:
+                    if active_error is None:
+                        raise ContractStoreError(
+                            "Could not remove temporary contract file"
+                        ) from cleanup_error
+                    active_error.add_note(
+                        f"Could not remove temporary contract file: {cleanup_error}"
+                    )
 
     def load(self) -> ContinuationContract:
         """Load and validate the contract from disk."""
