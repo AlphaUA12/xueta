@@ -71,6 +71,25 @@ def test_invalid_json_is_a_store_error(tmp_path: Path) -> None:
         ContractStore(path).load()
 
 
+@pytest.mark.parametrize(
+    "document",
+    [
+        '{"task_id":"first","task_id":"second"}',
+        '{"nested":{"key":"first","key":"second"},"extra":true}',
+    ],
+)
+def test_duplicate_object_keys_are_rejected(tmp_path: Path, document: str) -> None:
+    path = tmp_path / "duplicate.json"
+    path.write_text(document, encoding="utf-8")
+    with pytest.raises(
+        ContractStoreError,
+        match="duplicate object keys",
+    ) as exc_info:
+        ContractStore(path).load()
+    assert "first" not in str(exc_info.value)
+    assert "second" not in str(exc_info.value)
+
+
 @pytest.mark.parametrize("root", [[], "text", None])
 def test_json_root_must_be_object(tmp_path: Path, root: object) -> None:
     path = tmp_path / "root.json"

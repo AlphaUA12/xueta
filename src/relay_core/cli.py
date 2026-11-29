@@ -34,7 +34,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "status":
-        print("Relay Core: Python scaffold is ready; orchestration is not implemented yet.")
+        print(
+            "Relay Core: Python scaffold is ready. The Continuation Contract model and "
+            "local JSON persistence are implemented. Orchestration is not implemented yet; "
+            "Redactor, worktree management, provider adapters, and verification are "
+            "not implemented."
+        )
         return 0
 
     parser.print_help()

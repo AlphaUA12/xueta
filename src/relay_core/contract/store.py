@@ -1,4 +1,10 @@
-"""Atomic local JSON persistence for Continuation Contracts."""
+"""Atomic local JSON persistence for Continuation Contracts.
+
+Atomic replacement prevents truncated or partially written JSON, but it does not
+protect against lost updates between independent writers. A caller must serialize
+read-modify-write operations externally. Cross-process locking is outside the
+scope of the local MVP.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +23,10 @@ class ContractStoreError(Exception):
     """Raised when a contract cannot be safely read from or written to disk."""
 
 
+class _DuplicateJsonKeyError(Exception):
+    """Raised internally when JSON object parsing finds a repeated key."""
+
+
 _FIELDS = {
     "schema_version",
     "task_id",
@@ -32,6 +42,15 @@ _FIELDS = {
     "created_at",
     "updated_at",
 }
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateJsonKeyError
+        result[key] = value
+    return result
 
 
 def _to_dict(contract: ContinuationContract) -> dict[str, Any]:
@@ -130,9 +149,11 @@ class ContractStore:
         """Load and validate the contract from disk."""
         try:
             with self.path.open("r", encoding="utf-8") as source:
-                data = json.load(source)
+                data = json.load(source, object_pairs_hook=_reject_duplicate_keys)
         except FileNotFoundError as exc:
             raise ContractStoreError("Contract file does not exist") from exc
+        except _DuplicateJsonKeyError as exc:
+            raise ContractStoreError("Contract JSON contains duplicate object keys") from exc
         except (OSError, UnicodeError) as exc:
             raise ContractStoreError("Could not read contract file") from exc
         except json.JSONDecodeError as exc:

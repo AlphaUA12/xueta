@@ -93,9 +93,28 @@ def test_lists_are_copied() -> None:
 
 
 def test_status_string_is_converted_and_unknown_rejected() -> None:
-    assert make(status="RUNNING").status is ContractStatus.RUNNING
+    assert make(status="RUNNING", handoff_reason=None).status is ContractStatus.RUNNING
     with pytest.raises(ContractValidationError, match="status"):
         make(status="SLEEPING")
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        ContractStatus.NEW,
+        ContractStatus.PREPARING,
+        ContractStatus.RUNNING,
+        ContractStatus.HANDOFF,
+        ContractStatus.RESUMING,
+        ContractStatus.COMPLETED,
+        ContractStatus.FAILED,
+    ],
+)
+@pytest.mark.parametrize("reason", [None, "context limit", ""])
+def test_handoff_reason_is_status_independent(status: ContractStatus, reason: str | None) -> None:
+    contract = make(status=status, handoff_reason=reason)
+    assert contract.status is status
+    assert contract.handoff_reason == reason
 
 
 @pytest.mark.parametrize(

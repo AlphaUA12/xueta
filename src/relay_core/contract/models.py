@@ -49,7 +49,12 @@ def _check_version(version: object) -> None:
 
 @dataclass(kw_only=True)
 class ContinuationContract:
-    """State of a coding task, sufficient to hand it over to another agent."""
+    """State of a coding task, sufficient to hand it over to another agent.
+
+    The specification leaves the relationship between status and handoff_reason
+    ambiguous. This model therefore validates the reason's type but imposes no
+    status-dependent requirement or prohibition.
+    """
 
     schema_version: int = SCHEMA_VERSION
     task_id: str
