@@ -1,44 +1,73 @@
 # Relay Core
 
-Локальне реле для передачі задач і контексту між сесіями AI-агентів. Проєкт створюється на Python, починаючи з невеликого MVP для Claude Code з подальшим розширенням до інших агентів.
+A local relay for transferring tasks and context between AI agent sessions. The project is being developed in Python, starting with a small MVP for Claude Code, with plans to support additional agents later.
 
-## Мета
+## Goal
 
-Relay керує циклом виконання coding-задачі: ізолює робочі зміни, зберігає структурований стан, передає контекст наступному агенту та перевіряє результат. Ядро системи не повинно залежати від конкретного AI-провайдера.
+Relay manages the coding task execution cycle: it isolates working changes, stores structured state, transfers context to the next agent, and verifies the result. The system core must remain independent of any specific AI provider.
 
-## Технології
+## Technologies
 
 - Python 3.11+
-- Перша інтеграція: офіційний Claude Agent SDK for Python
-- pytest для тестів
-- Ruff для форматування та статичного аналізу
-- Git worktrees для ізоляції агентних змін
 
-## Документація
+- First integration: official Claude Agent SDK for Python
 
-- [SPECIFICATION.md](./SPECIFICATION.md) - технічне завдання, архітектура, правила та план реалізації.
-- [AGENTS.md](./AGENTS.md) - обов'язкові правила для AI-агентів і розробників.
+- pytest for testing
 
-## Архітектурні принципи
+- Ruff for formatting and static analysis
 
-- **Local-first:** робочий стан і контракти зберігаються локально.
-- **Ізоляція:** агент працює в окремому Git worktree; основна гілка захищена до перевірки та дозволу користувача.
-- **Незалежність від провайдера:** AI-платформи підключаються через окремі адаптери.
-- **Передача стану:** продовження роботи спирається на версіонований Continuation Contract, а не лише на історію чату.
-- **Безпека:** відомі секрети маскуються перед передачею контексту або записом логів.
-- **Перевірка:** зміни проходять контрольні команди та тести.
-- **Поетапність:** спочатку один адаптер і один повний робочий цикл; інші провайдери додаються після стабілізації ядра.
+- Git worktrees for agent workspace isolation
 
-## План реалізації
+## Documentation
 
-1. Python-каркас і CLI.
-2. Continuation Contract та локальне збереження стану.
-3. Redactor і Git worktree isolation.
+- [SPECIFICATION.md](./SPECIFICATION.md) - technical specification, architecture, development rules, and implementation roadmap.
+
+- [AGENTS.md](./AGENTS.md) - mandatory rules for AI agents and developers.
+
+## Architectural Principles
+
+- **Local-first:** working state and contracts are stored locally.
+
+- **Isolation:** each agent works in a separate Git worktree. The main branch remains protected until changes have been verified and explicitly approved by the user.
+
+- **Provider independence:** AI platforms are integrated through separate adapters.
+
+- **State transfer:** task continuation relies on a versioned Continuation Contract, not solely on chat history.
+
+- **Security:** recognized secrets are redacted before context is transferred or written to logs.
+
+- **Verification:** changes must pass the required checks and tests.
+
+- **Incremental development:** start with one adapter and one complete execution cycle. Add other providers after the core has stabilized.
+
+## Implementation Roadmap
+
+1. Python package scaffold and CLI. **Completed.**
+
+2. Continuation Contract and local JSON persistence. **Completed.**
+
+3. Redactor and Git worktree isolation.
+
 4. Claude Agent SDK adapter.
-5. Orchestrator, handoff, верифікація та відновлення.
 
-Детальний план і критерії готовності описані в [SPECIFICATION.md](./SPECIFICATION.md).
+5. Orchestrator, task handoff, verification, and recovery.
 
-## Статус
+The detailed roadmap and definition of done are documented in [SPECIFICATION.md](./SPECIFICATION.md).
 
-**Підготовка до реалізації.** Python обрано основною мовою. Технічну специфікацію оновлено. Кодова база MVP ще не створена, тому жодну з описаних функцій не слід вважати реалізованою.
+## Current Status
+
+**Core foundation implemented.**
+
+The repository currently includes:
+
+- Python package structure and CLI scaffold.
+
+- Continuation Contract data model with validation.
+
+- Local JSON persistence for Continuation Contracts.
+
+- Automated tests for the implemented components.
+
+The current test suite and code quality checks have passed.
+
+Redactor, automated worktree management, provider adapters, orchestration, and the complete agent handoff cycle are not yet implemented.
