@@ -171,3 +171,14 @@ def test_result_makes_no_safety_claim() -> None:
     result = redact("nothing to see")
     assert not hasattr(result, "safe_to_forward")
     assert result.redaction_count == 0
+
+
+def test_mismatched_pem_end_marker_masks_to_end() -> None:
+    text = f"{PEM_HEAD}\n{PEM_BODY}\n-----END PRIVATE KEY-----\ntrailing text"
+    result = redact(text)
+
+    assert result.text == PLACEHOLDER
+    assert PEM_BODY not in result.text
+    assert "trailing text" not in result.text
+    assert result.redaction_count == 1
+    assert result.categories == ("private_key",)

@@ -26,8 +26,8 @@ PLACEHOLDER = "[REDACTED]"
 
 _TOKEN_CHARS = r"A-Za-z0-9\-._~+/"
 _PEM = (
-    r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----"
-    r".*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|\Z)"
+    r"-----BEGIN (?P<label>(?:[A-Z0-9]+ )*PRIVATE KEY)-----"
+    r".*?(?:-----END (?P=label)-----|\Z)"
 )
 _BEARER = (
     r"(?P<keep>\bbearer[ \t]+)"
